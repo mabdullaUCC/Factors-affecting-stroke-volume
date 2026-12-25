@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stroke volume simulator</title>
+<meta name="claude:search" content="Interactive beating heart simulator for learning cardiac physiology. Change left atrial pressure (preload), contractility, afterload and heart rate and watch the four chambers, valves and blood flow respond beside a ventricular function (Frank-Starling) plot. Pick a condition such as hypertension, heart failure or low preload. Large heart on a burgundy field, with pause and reset.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0c11);--ink:light-dark(#2b0d15,#fbe9e6);--soft:light-dark(#6d4a52,#cfaeb0);--line:light-dark(#dcc7ca,#573039);--field:light-dark(#4a1020,#350a16);--key:light-dark(#b3202c,#ff8078);--on:light-dark(#fff,#2b0d15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,select{font:500 16px Figtree,system-ui,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:0 10px;cursor:pointer}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--key);cursor:pointer}
+:focus-visible{outline:3px solid #378add;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%;min-height:600px}
+</style></head><body><main>
+<style>
+#stage{background:var(--field);color:#fbe9e6;display:flex;flex-direction:column;padding:16px;min-height:0}
+#stage svg{flex:1 1 0;min-height:0;width:100%}
+#stage text{font:500 13px Figtree,system-ui,sans-serif;fill:#fbe9e6}#stage .in{font-size:16px;font-weight:700;fill:#fff;text-anchor:middle}
+#ph{text-align:center;font-weight:500;margin:4px 0 8px}
+#bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px}
+#bar button{background:transparent;color:#fbe9e6;border-color:#a8747d;min-width:84px}
+#bar label{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}#bar input{width:90px;accent-color:#f0997b}
+</style>
+<section id="stage" aria-label="Beating heart">
+<svg viewBox="20 5 385 410" role="img" aria-label="Schematic four-chamber heart: right side blue, left side red">
+<g fill="none" stroke="#F0997B">
+<path d="M215 135L45 122" stroke-width="28"/><path d="M215 135L45 122" stroke="#378ADD" stroke-width="18"/>
+<path d="M108 25V180" stroke-width="34"/><path d="M100 200C70 250 70 300 70 405" stroke-width="32"/>
+<path d="M290 175L372 158M290 198L374 202" stroke-width="24"/>
+<path d="M208 75L196 28M232 58L230 18M256 52L266 18" stroke-width="19"/>
+<path d="M225 262V225C222 170 178 100 225 66C268 38 305 70 303 160" stroke-width="36"/>
+<path d="M208 75L196 28M232 58L230 18M256 52L266 18" stroke="#E24B4A" stroke-width="10"/>
+<path d="M225 262V225C222 170 178 100 225 66C268 38 305 70 303 160" stroke="#E24B4A" stroke-width="25"/>
+<path d="M178 268V232C178 175 215 140 255 122L350 104" stroke-width="34"/>
+<path d="M178 268V232C178 175 215 140 255 122L350 104" stroke="#378ADD" stroke-width="24"/>
+</g>
+<path id="myo" d="M90 228C78 305 150 372 258 402C335 380 362 290 332 214C290 232 140 236 90 228Z" fill="#F0997B"/>
+<g stroke="#F0997B" stroke-width="7"><ellipse id="ra" cx="120" cy="195" fill="#378ADD"/><ellipse id="la" cx="285" cy="187" fill="#E24B4A"/></g>
+<g fill="none"><path d="M108 25V185" stroke="#378ADD" stroke-width="24"/><path d="M104 200C70 250 70 300 70 405" stroke="#378ADD" stroke-width="22"/>
+<path d="M285 176L372 158M285 197L374 202" stroke="#E24B4A" stroke-width="14"/></g>
+<path id="rv" d="M100 250C104 302 165 348 222 370C208 335 194 292 190 250Z" fill="#378ADD"/>
+<path id="lv" d="M213 248C210 305 230 350 260 372C296 348 312 300 308 248Z" fill="#E24B4A"/>
+<path d="M104 222H146V262H104ZM166 228H190V268H166Z" fill="#378ADD"/>
+<path d="M262 212H306V260H262ZM213 222H237V262H213Z" fill="#E24B4A"/>
+<g id="dots"></g>
+<path id="valves" fill="none" stroke="#FAEEDA" stroke-width="4" stroke-linecap="round"/>
+<text class="in" x="122" y="205">RA</text><text class="in" x="288" y="193">LA</text><text class="in" x="160" y="300">RV</text><text class="in" x="260" y="308">LV</text>
+<text x="84" y="34" text-anchor="end">SVC</text><text x="50" y="400" text-anchor="end">IVC</text>
+<text x="324" y="66">Aorta</text><text x="357" y="94">Pulm.</text><text x="357" y="124">artery</text><text x="352" y="230">Pulm.</text><text x="352" y="246">veins</text>
+</svg>
+<div id="ph">Ventricular filling</div>
+<div id="bar"><button id="play">Pause</button><button id="reset">Reset</button><label for="spd">Speed <input type="range" id="spd" min="0.1" max="1" step="0.1" value="0.5"><span id="spo">0.5×</span></label></div>
+</section>
+<style>
+#side{display:flex;flex-direction:column;gap:10px;padding:16px clamp(16px,2.5vw,36px);min-height:0}
+h1{font-size:clamp(22px,2.6vw,34px);line-height:1.05;margin:0}
+#nums{display:flex;gap:8px 24px;flex-wrap:wrap;align-items:end}#nums div{font-size:14px;color:var(--soft)}#nums b{display:block;font-size:22px;line-height:1.1;color:var(--ink);white-space:nowrap}#nums .big b{font-size:38px;color:var(--key)}
+#ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px}
+.lab{display:flex;justify-content:space-between;gap:6px;font-size:14px;color:var(--soft)}.lab b{color:var(--ink);white-space:nowrap}
+.seg{display:flex;margin-top:4px}.seg button{flex:1;padding:0 2px;font-size:14px;border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
+.seg [aria-pressed=true]{background:var(--key);color:var(--on);border-color:var(--key)}
+#plot{flex:1 1 0;min-height:150px;width:100%}#plot text{font:13px Figtree,system-ui,sans-serif;fill:var(--soft)}
+#side select{width:100%}#cap{font-size:14px;line-height:1.35;margin:6px 0 0;min-height:4.05em}#cap b{font-weight:700;color:var(--key)}#note{font-size:13px;color:var(--soft);margin:0}
+@media(max-width:600px){main{display:block;height:auto}#stage{height:62vh;min-height:400px}#plot{height:260px;flex:none}}
+</style>
+<section id="side" aria-label="Controls and results">
+<h1>Stroke volume simulator</h1>
+<div id="nums"><div class="big">Stroke volume<b id="sv">75 ml</b></div><div>Cardiac output<b id="co"></b></div><div>Ejection fraction<b id="ef"></b></div></div>
+<div id="ctl">
+<div><label class="lab" for="lap"><span>LA pressure</span><b id="lapo"></b></label><input type="range" id="lap" min="0" max="20" value="15"></div>
+<div><label class="lab" for="hr"><span>Heart rate</span><b id="hro"></b></label><input type="range" id="hr" min="40" max="140" step="5" value="70"></div>
+<div><div class="lab" id="cl">Contractility</div><div class="seg" role="group" aria-labelledby="cl" data-k="c"><button>Low</button><button>Med</button><button>High</button></div></div>
+<div><div class="lab" id="al">Afterload</div><div class="seg" role="group" aria-labelledby="al" data-k="a"><button>Low</button><button>Med</button><button>High</button></div></div>
+</div>
+<div><label class="lab" for="scn" style="margin-bottom:4px">Condition</label><select id="scn"></select><p id="cap"><span id="why"></span> <b id="try"></b></p></div>
+<svg id="plot" viewBox="0 0 350 245" role="img" aria-label="Ventricular function plot"><path d="M44 18V206H250" fill="none" stroke="var(--soft)"/><g id="refs"></g>
+<text x="147" y="241" text-anchor="middle">Left atrial pressure (mmHg)</text><text x="50" y="14">Stroke volume (ml)</text>
+<path id="cur" fill="none" stroke="var(--key)" stroke-width="3"/><circle id="dot" r="7" fill="var(--key)" stroke="var(--bg)" stroke-width="2"/></svg>
+<p id="note">Simplified teaching model with illustrative values. Not for clinical use.</p>
+<div id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),N=['Low','Medium','High'],S0=[7,14,23],PL=[34,79,126],AF=[[1.35,1,.7],[1.15,1,.85],[1.06,1,.93]];
+const D={lap:15,hr:70,c:1,a:1,spd:.5,k:0};
+const SC=[
+ {n:'Normal heart',v:{lap:15,hr:70,c:1,a:1},m:'Reference state. Near the flat part of the curve, extra filling adds little stroke volume.'},
+ {n:'Untreated hypertension',o:'High afterload',v:{lap:18,hr:75,c:1,a:2},g:.85,w:.88,m:'High afterload thickens the wall, and stroke volume is held up by a higher filling pressure.',t:'Try afterload Med, as with an antihypertensive.'},
+ {n:'Heart failure, weak pump (HFrEF)',o:'Heart failure',v:{lap:20,hr:95,c:0,a:2},g:1.15,m:'Large, weak ventricle on a flat curve: high filling pressure, little output.',t:'Try afterload Low, as with a vasodilator.'},
+ {n:'Heart failure, stiff ventricle (HFpEF)',o:'Heart failure',v:{lap:20,hr:80,c:1,a:2},g:.75,w:.88,m:'Thick, stiff wall: ejection fraction looks normal, but filling needs a high pressure, which congests the lungs.',t:'Try afterload Med.'},
+ {n:'Bleeding or dehydration',o:'Low preload',v:{lap:3,hr:120,c:1,a:2},m:'Little blood returns, so the ventricle is small. Heart rate and vessel tone rise to compensate.',t:'Try LA pressure 10, as with fluids or blood.'},
+ {n:'Early septic shock',o:'Low preload',v:{lap:5,hr:115,c:1,a:0},m:'Dilated, leaky vessels lower both preload and afterload. Output can look normal while blood pressure is low.',t:'Try LA pressure 10, as with fluids.'},
+ {n:'Spinal anaesthesia',o:'Low preload',v:{lap:6,hr:65,c:1,a:0},m:'Blocked sympathetic nerves let veins and arteries relax, so blood pools and preload falls.',t:'Try LA pressure 10 and afterload Med, as with a vasopressor.'},
+ {n:'Large pulmonary embolism',o:'Low preload',v:{lap:4,hr:115,c:1,a:2},m:'Blocked lung arteries starve the left heart of blood. The strained, enlarged right ventricle is not drawn.',t:'Raising LA pressure shows the effect of clearing the clot.'}];
+let s={...D},t=.5,last=null,raf,run=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const opt=i=>`<option value="${i}">${SC[i].n}</option>`;
+$('scn').innerHTML=opt(0)+['High afterload','Heart failure','Low preload'].map(o=>`<optgroup label="${o}">${SC.map((x,i)=>x.o===o?opt(i):'').join('')}</optgroup>`).join('');
+const base=(p,c)=>S0[c]+(PL[c]-S0[c])*(1-((20-p)/20)**2),edv=p=>2*base(p,1)*(SC[s.k].g||1),calc=(p,c,a)=>Math.min(base(p,c)*AF[c][a],.87*edv(p));
+const X=p=>44+p*10,Y=v=>206-v*1.3,path=f=>{let d='';for(let p=0;p<=20;p+=.5)d+=(p?'L':'M')+X(p).toFixed(1)+' '+Y(f(p)).toFixed(1);return d};
+let h='';for(let p=0;p<=20;p+=5)h+=`<text x="${X(p)}" y="222" text-anchor="middle">${p}</text>`;
+for(let v=0;v<=120;v+=40)h+=`<text x="38" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+[0,1,2].forEach(c=>h+=`<path d="${path(p=>base(p,c))}" fill="none" stroke="var(--soft)" stroke-width="1.2"/><text x="254" y="${Y(PL[c])+4}">${N[c]} contr.</text>`);
+$('refs').innerHTML=h;
+const mk=(n,a)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',n);for(const k in a)e.setAttribute(k,a[k]);return e};
+const F=[['M108 60V180C112 215 125 235 130 290',0],['M365 160L300 178C285 200 284 240 270 300',0],['M185 310C178 280 178 260 178 232C178 175 215 140 255 122L340 106',1],['M245 320C226 290 225 260 225 225C222 170 178 100 225 66C268 38 303 70 303 135',1]].map(([d,y])=>{
+ const p=mk('path',{d,fill:'none'});$('dots').append(p);const ds=[0,1,2,3].map(()=>{const c=mk('circle',{r:3.5,fill:'#fff'});$('dots').append(c);return c});return{p,L:p.getTotalLength(),y,ds}});
+const leaf=(x1,x2,y,o,dir)=>{const w=(x2-x1)/2,a=o*1.25,dx=w*Math.cos(a),dy=dir*(3+w*Math.sin(a));return `M${x1} ${y}L${x1+dx} ${y+dy}M${x2} ${y}L${x2-dx} ${y+dy}`};
+const sc=(id,cx,k)=>$(id).setAttribute('transform',`translate(${cx} 248) scale(${k.toFixed(3)}) translate(${-cx} -248)`);
+const ramp=(x,a,b)=>Math.max(0,Math.min(1,(x-a)/(b-a)));
+const draw=()=>{
+ const e=edv(s.lap),v=calc(s.lap,s.c,s.a),ej=ramp(t,.05,.35),fi=ramp(t,.43,.97);
+ const f=t<.4?(1+Math.cos(Math.PI*ej))/2:.75*Math.sin(Math.PI/2*ramp(t,.43,.72))+.25*ramp(t,.82,.97);
+ const k=Math.max(.62,Math.cbrt((e-v+v*f)/158));
+ sc('lv',262,k*(SC[s.k].w||1));sc('rv',150,.12+.88*k);sc('myo',210,.8+.2*k);
+ const af=1.04-.1*f-.05*ramp(t,.82,.97)+(s.lap-15)*.004;
+ $('ra').setAttribute('rx',40*af);$('ra').setAttribute('ry',44*af);$('la').setAttribute('rx',45*af);$('la').setAttribute('ry',36*af);
+ const so=ramp(t,.05,.09)*(1-ramp(t,.34,.38)),io=ramp(t,.43,.48)*(1-ramp(t,.97,1));
+ $('valves').setAttribute('d',leaf(104,146,240,io,1)+leaf(262,306,234,io,1)+leaf(167,189,240,so,-1)+leaf(214,236,234,so,-1));
+ F.forEach(q=>{const g=q.y?ej:fi,on=q.y?so:io,r=q.y?.45+.55*Math.min(1,v/110):1;q.ds.forEach((c,i)=>{const P=q.p.getPointAtLength(Math.min(1,(i*.12+g*.62)*r)*q.L);c.setAttribute('cx',P.x);c.setAttribute('cy',P.y);c.setAttribute('opacity',on*.9)})});
+ const ph=t<.05?'Isovolumic contraction':t<.36?'Ejection':t<.43?'Isovolumic relaxation':t<.82?'Ventricular filling':'Atrial contraction';
+ if($('ph').textContent!==ph)$('ph').textContent=ph;
+};
+const upd=()=>{
+ const v=calc(s.lap,s.c,s.a),r=Math.round(v);
+ for(const k of['lap','hr','spd'])$(k).value=s[k];
+ $('spo').textContent=s.spd.toFixed(1)+'×';$('lapo').textContent=s.lap+' mmHg';$('hro').textContent=s.hr+' bpm';
+ $('sv').textContent=r+' ml';$('co').textContent=(v*s.hr/1000).toFixed(1)+' L/min';$('ef').textContent=Math.round(v/edv(s.lap)*100)+'%';
+ document.querySelectorAll('.seg').forEach(g=>[...g.children].forEach((b,i)=>b.setAttribute('aria-pressed',s[g.dataset.k]===i)));
+ const x=SC[s.k],same=Object.keys(x.v).every(q=>x.v[q]===s[q]);$('scn').value=s.k;
+ $('why').textContent=x.m;$('try').textContent=same?x.t||'':'You have changed the settings for this condition.';
+ $('cur').setAttribute('d',path(p=>calc(p,s.c,s.a)));$('dot').setAttribute('cx',X(s.lap));$('dot').setAttribute('cy',Y(v));
+ $('plot').setAttribute('aria-label',`Ventricular function plot: stroke volume ${r} ml at left atrial pressure ${s.lap} mmHg`);
+ $('live').textContent=`Stroke volume ${r} ml`;$('play').textContent=run?'Pause':'Play';draw();
+};
+const tick=n=>{if(!run)return;if(last!==null)t=(t+Math.min(n-last,100)/1000*s.hr/60*s.spd)%1;last=n;draw();raf=requestAnimationFrame(tick)};
+const go=()=>{cancelAnimationFrame(raf);last=null;if(run)raf=requestAnimationFrame(tick)};
+for(const k of['lap','hr','spd'])$(k).oninput=e=>{s[k]=+e.target.value;upd()};
+document.querySelectorAll('.seg').forEach(g=>[...g.children].forEach((b,i)=>b.onclick=()=>{s[g.dataset.k]=i;upd()}));
+$('scn').onchange=e=>{s.k=+e.target.value;Object.assign(s,SC[s.k].v);upd()};
+$('play').onclick=()=>{run=!run;upd();go()};
+$('reset').onclick=()=>{s={...D};t=0;upd();go()};
+const hot=window.claude?.hot,start=d=>{if(d?.s){s={...D,...d.s};run=!!d.run}upd();go()};
+hot?.snapshot?.(()=>({s,run}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
